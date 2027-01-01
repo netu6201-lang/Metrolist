@@ -62,12 +62,14 @@ import com.metrolist.android.ui.component.SwipeGestureHandler
 import com.metrolist.android.ui.download.rememberDownloadPermissionGate
 import com.metrolist.android.ui.menu.AlbumMenu
 import com.metrolist.android.ui.menu.SongMenu
+import com.metrolist.android.ui.menu.rememberMediaDownloadAction
 import com.metrolist.android.ui.utils.downloadAllWithToast
 import com.metrolist.android.utils.shareText
 import com.metrolist.android.viewmodels.AlbumViewModel
 import com.metrolist.shared.api.playlistPageForPlayback
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.action_download
 import com.metrolist.shared.generated.resources.album_load_error
 import com.metrolist.shared.generated.resources.album_no_songs
 import com.metrolist.shared.generated.resources.back
@@ -75,6 +77,7 @@ import com.metrolist.shared.generated.resources.error_occurred
 import com.metrolist.shared.generated.resources.error_unknown
 import com.metrolist.shared.generated.resources.more_actions
 import com.metrolist.shared.generated.resources.more_options
+import com.metrolist.shared.generated.resources.remove_download
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.playlistOccurrenceKey
@@ -256,6 +259,17 @@ fun AlbumScreen(
         )
     }
 
+    val albumDownloadAction =
+        albumInfo?.let { album ->
+            rememberMediaDownloadAction(
+                item = album,
+                onDismiss = {},
+                onDownload = { withAllSongs(::downloadSongs) },
+                loadSongs = viewModel.shared::allSongs,
+            )
+        }
+    albumDownloadAction?.confirmationDialog {}
+
     Scaffold(
         snackbarHost = {
             SnackbarHost(
@@ -291,6 +305,30 @@ fun AlbumScreen(
                         }
                     },
                     actions = {
+                        albumDownloadAction?.let { download ->
+                            IconButton(
+                                modifier = Modifier.tvFocusHighlight(CircleShape),
+                                onClick = download.invoke,
+                                shapes = IconButtonDefaults.shapes(),
+                            ) {
+                                Icon(
+                                    imageVector =
+                                        if (download.isDownloaded) {
+                                            MetrolistIcons.Outlined.OfflinePin
+                                        } else {
+                                            MetrolistIcons.Outlined.Download
+                                        },
+                                    contentDescription =
+                                        stringResource(
+                                            if (download.isDownloaded) {
+                                                Res.string.remove_download
+                                            } else {
+                                                Res.string.action_download
+                                            },
+                                        ),
+                                )
+                            }
+                        }
                         IconButton(
                             modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
                             onClick = { showMenu = true },

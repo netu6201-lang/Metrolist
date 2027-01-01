@@ -19,10 +19,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.action_download
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.deselect_all
 import com.metrolist.shared.generated.resources.menu
 import com.metrolist.shared.generated.resources.n_selected
+import com.metrolist.shared.generated.resources.remove_download
 import com.metrolist.shared.generated.resources.select_all
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
@@ -31,7 +33,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The one selection top bar used by every screen: close (X), "N selected", a select-all
- * checkbox and the three-dots button that opens the screen's selection menu.
+ * checkbox, an optional direct download button, and the three-dots button that opens the
+ * screen's selection menu.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,6 +48,9 @@ fun SelectionTopBar(
     moreEnabled: Boolean = count > 0,
     showSelectAll: Boolean = true,
     showClose: Boolean = true,
+    onDownload: (() -> Unit)? = null,
+    downloadEnabled: Boolean = count > 0,
+    isDownloaded: Boolean = false,
 ) {
     val selectedLabel = pluralStringResource(Res.plurals.n_selected, count, count)
     val selectAllChecked = allSelected && count > 0
@@ -77,6 +83,18 @@ fun SelectionTopBar(
                     checked = selectAllChecked,
                     onCheckedChange = { onSelectAll() },
                 )
+            }
+            if (onDownload != null) {
+                IconButton(
+                    onClick = onDownload,
+                    enabled = downloadEnabled,
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        imageVector = if (isDownloaded) MetrolistIcons.Outlined.OfflinePin else MetrolistIcons.Outlined.Download,
+                        contentDescription = stringResource(if (isDownloaded) Res.string.remove_download else Res.string.action_download),
+                    )
+                }
             }
             IconButton(
                 modifier = Modifier.navigationPopupSource(),

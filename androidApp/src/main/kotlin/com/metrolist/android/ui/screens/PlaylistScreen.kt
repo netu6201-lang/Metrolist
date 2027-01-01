@@ -81,6 +81,7 @@ import com.metrolist.android.ui.download.rememberDownloadPermissionGate
 import com.metrolist.android.ui.menu.CollectionExportDialog
 import com.metrolist.android.ui.menu.PlaylistMenu
 import com.metrolist.android.ui.menu.SongMenu
+import com.metrolist.android.ui.menu.rememberMediaDownloadAction
 import com.metrolist.android.ui.utils.downloadAllWithToast
 import com.metrolist.android.utils.launchSafely
 import com.metrolist.android.utils.readPlaylistCover
@@ -94,6 +95,7 @@ import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.isHistoryPlaylistId
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_cannot_be_undone
+import com.metrolist.shared.generated.resources.action_download
 import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.cancel
 import com.metrolist.shared.generated.resources.choose_from_library
@@ -116,6 +118,7 @@ import com.metrolist.shared.generated.resources.playlist_update_failed
 import com.metrolist.shared.generated.resources.playlist_update_partially_failed
 import com.metrolist.shared.generated.resources.refresh
 import com.metrolist.shared.generated.resources.remove_custom_image
+import com.metrolist.shared.generated.resources.remove_download
 import com.metrolist.shared.generated.resources.remove_from_library
 import com.metrolist.shared.generated.resources.remove_from_playlist
 import com.metrolist.shared.generated.resources.retry
@@ -753,6 +756,28 @@ fun PlaylistScreen(
         )
     }
 
+    val playlistDownloadAction =
+        playlistInfo?.let { playlist ->
+            rememberMediaDownloadAction(
+                item = playlist,
+                onDismiss = {},
+                onDownload = {
+                    viewModel.withAllSongs {
+                        downloadSongs(
+                            it
+                                .sortedForPlaylist(
+                                    sortType,
+                                    sortDirection,
+                                    playbackValues = SongMetadataState.playbackValuesSnapshot(sortType),
+                                ).filterForPlaylistSearch(searchQuery),
+                            trackedPlaylistId = playlist.id,
+                        )
+                    }
+                },
+            )
+        }
+    playlistDownloadAction?.confirmationDialog {}
+
     Scaffold(
         modifier = Modifier.imePadding().nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0),
@@ -789,6 +814,30 @@ fun PlaylistScreen(
                         }
                     },
                     actions = {
+                        playlistDownloadAction?.let { download ->
+                            IconButton(
+                                modifier = Modifier.tvFocusHighlight(CircleShape),
+                                onClick = download.invoke,
+                                shapes = IconButtonDefaults.shapes(),
+                            ) {
+                                Icon(
+                                    imageVector =
+                                        if (download.isDownloaded) {
+                                            MetrolistIcons.Outlined.OfflinePin
+                                        } else {
+                                            MetrolistIcons.Outlined.Download
+                                        },
+                                    contentDescription =
+                                        stringResource(
+                                            if (download.isDownloaded) {
+                                                Res.string.remove_download
+                                            } else {
+                                                Res.string.action_download
+                                            },
+                                        ),
+                                )
+                            }
+                        }
                         IconButton(
                             modifier = Modifier.tvFocusHighlight(CircleShape).navigationPopupSource(),
                             onClick = { showMenu = true },

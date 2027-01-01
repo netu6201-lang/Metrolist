@@ -44,6 +44,9 @@ fun SongSelectionControls(
         onClose = onDone,
         onSelectAll = onSelectAll,
         onMore = { menuOpen = true },
+        onDownload = onDownload,
+        downloadEnabled = selectedCount > 0 && downloadState != MediaDownloadState.DOWNLOADING,
+        isDownloaded = downloadState == MediaDownloadState.DOWNLOADED,
     )
     if (menuOpen && selectedSongs.isNotEmpty()) {
         val dismiss = { menuOpen = false }
